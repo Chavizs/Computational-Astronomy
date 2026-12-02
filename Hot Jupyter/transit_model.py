@@ -8,6 +8,7 @@ import pandas as pd
 from data_visualization import phase_fold
 from astropy.constants import G as G_univ
 from astropy import units as u
+from uncertainties import ufloat, umath
 
 
 # Valores do artigo (Tabela 2)
@@ -195,22 +196,35 @@ print("N trânsitos usados:", lc["EPOCH"].nunique(), "| N pontos:", len(lc))
 print("rms resíduos:", np.std(res), "| mediana erro:", np.median(err))
 
 
-
-raio_est = Rs_Rsun * u.R_sun
-raio_est_jupiter = raio_est.to(u.R_jup)
-print("raio_plane",0.15913521*raio_est_jupiter)
-
-#Debug
-# T_t = pd.read_csv("Periods.csv")["T_t"]
-# print(T_t-59256.21019)
-
-# print(np.std(T_t,ddof=1))
+#-------------------
+# RAIO E DENSIDADE DO PLANETA
+#-------------------
 
 
-# plt.scatter(t_obs-59256.21019, flux)
-# plt.xlim(-0.1,0.1)
-# plt.axvline(0,color="red",ls="--")
-# plt.show()
-# # star_density=3*np.pi
+assert result.params['rp'].stderr is not None, "lmfit não calculou stderr (parâmetro nos limites?)"
+rp_fit  = ufloat(result.params['rp'].value,  result.params['rp'].stderr)
+inc_fit = ufloat(result.params['inc'].value, result.params['inc'].stderr)
+
+# R* externo (paper): +0.034/-0.042 simetrizado
+Rs = ufloat(Rs_Rsun, (0.034 + 0.042) / 2)                 # R_sol
+
+Rsun_em_RJ = (1 * u.R_sun).to(u.R_jup).value
+Rp = rp_fit * Rs * Rsun_em_RJ                             # R_jup
+
+# Massa vinda do ajuste RV: SUBSTITUIR pelo teu resultado (Mp sin i, em M_jup)
+Mp_sini = ufloat(1.78, 0.10)                              # <-- placeholder (valor do paper)
+Mp = Mp_sini / umath.sin(umath.radians(inc_fit))          # não repetir se o script RV já divide por sin i
+
+rho_RJ  = Mp / Rp**3                                      # em rho_Jup (como no paper)
+rho_cgs = rho_RJ * (1*u.M_jup / (4/3*np.pi*(1*u.R_jup)**3)).to(u.g/u.cm**3).value
+
+print("rp (Rp/R*) =", rp_fit)
+print("Rp  [R_J]  =", Rp)
+print("rho [rho_J]=", rho_RJ, "| rho [g/cm3] =", rho_cgs)
+
+pd.DataFrame({
+    "param": ["rp", "inc", "Rp", "rho_p"],
+    "valor": [rp_fit.n, inc_fit.n, Rp.n, rho_RJ.n],
+    "erro":  [rp_fit.s, inc_fit.s, Rp.s, rho_RJ.s],
+}).to_csv("resultados_transito.csv", index=False)
 # %%
-#
