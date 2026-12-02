@@ -5,3 +5,13 @@ data_visualization.py : Aula 1 -  Dá o phase fold e os ficheiros com os transit
 vrad_model.py : Dá o modelo e gráficos para a velocidade radial => rv_fit_params Parametros de ajuste das vel. radial(!!)
 
 transit_models : gera o resultado_transitos.csv => valores de ajuste do transito  (!!)
+
+Parametros obtidos 
+
+Rp
+T0
+a
+rho (densidade planeta)
+gamma (vrad média)
+K
+Mp (em Mj)
