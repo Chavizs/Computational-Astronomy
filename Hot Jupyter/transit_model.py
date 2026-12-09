@@ -9,7 +9,7 @@ from data_visualization import phase_fold
 from astropy.constants import G as G_univ
 from astropy import units as u
 from uncertainties import ufloat, umath
-
+from astropy.constants import G, M_sun, M_jup
 
 # Valores do artigo (Tabela 2)
 T0       = 55528.86774      # dias, HJD - 2400000
@@ -211,9 +211,17 @@ Rs = ufloat(Rs_Rsun, (0.034 + 0.042) / 2)                 # R_sol
 Rsun_em_RJ = (1 * u.R_sun).to(u.R_jup).value
 Rp = rp_fit * Rs * Rsun_em_RJ                             # R_jup
 
-# Massa vinda do ajuste RV: SUBSTITUIR pelo teu resultado (Mp sin i, em M_jup)
-Mp_sini = ufloat(1.78, 0.10)                              # <-- placeholder (valor do paper)
-Mp = Mp_sini / umath.sin(umath.radians(inc_fit))          # não repetir se o script RV já divide por sin i
+# Massa 
+df_vrad=pd.read_csv("rv_fit_params.csv")
+
+
+K  = ufloat(df_vrad["K"].iloc[0], df_vrad["err_K"].iloc[0])             # em m/s
+Ms = ufloat(0.58, 0.05) * M_sun.value # kg M_estrela do paper)
+Ps = P * 86400 # em s
+
+Mp_sini = K * (Ps/(2*np.pi*G.value))**(1/3) * Ms**(2/3) / M_jup.value   # M_J
+Mp = Mp_sini / umath.sin(umath.radians(inc_fit))
+
 
 rho_RJ  = Mp / Rp**3                                      # em rho_Jup (como no paper)
 rho_cgs = rho_RJ * (1*u.M_jup / (4/3*np.pi*(1*u.R_jup)**3)).to(u.g/u.cm**3).value
@@ -221,6 +229,7 @@ rho_cgs = rho_RJ * (1*u.M_jup / (4/3*np.pi*(1*u.R_jup)**3)).to(u.g/u.cm**3).valu
 print("rp (Rp/R*) =", rp_fit)
 print("Rp  [R_J]  =", Rp)
 print("rho [rho_J]=", rho_RJ, "| rho [g/cm3] =", rho_cgs)
+print("Mp", Mp)
 
 pd.DataFrame({
     "param": ["rp", "inc", "Rp", "rho_p"],
