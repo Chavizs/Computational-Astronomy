@@ -7,7 +7,7 @@ from astropy.constants import G as G_univ
 from scipy.stats import chisquare
 from uncertainties import ufloat
 from uncertainties.umath import *  # sin(), etc.
-
+import lmfit_to_batman
 
 # TODO fazer o graf dos resíduos num painel abaxio do ajuste 
 def in_phase(t,T0=55528.86774,P=0.813475):
@@ -19,8 +19,8 @@ def in_phase(t,T0=55528.86774,P=0.813475):
     return phase,E
 
 
-T0 = 55528.86774#s
-P =  0.813475#day
+T0 = 55528.86774 #s
+P =  0.813475 #day
 i = np.deg2rad(82.6) # inclination angle
 M_star=0.58 #Solar masses
 
@@ -117,8 +117,6 @@ plt.show()
 
 data_fit=pd.DataFrame({"chi2":chi2, "red_chi2":red_chi2 , "gamma": gamma, "err_gamma":err_gamma, "K": K, "err_K":err_K, "T0": T0, "P": P , "Mp/Mj":Mp},index=[0])
 data_fit.to_csv("rv_fit_params.csv", index=False)
-
-
 
 
 
