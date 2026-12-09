@@ -6,6 +6,7 @@ vrad_model.py : Dá o modelo e gráficos para a velocidade radial => rv_fit_para
 
 transit_models : gera o resultado_transitos.csv => valores de ajuste do transito  (!!) ; Obter o gráfico
 
+Ajustes combinados: comb_model.py Ajuste dos dois modelos combinados (Aula 5)
 Parametros obtidos 
 
 Rp
