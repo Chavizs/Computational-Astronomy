@@ -138,55 +138,32 @@ plt.title("Ajuste Conjunto")
 plt.tight_layout()
 plt.show()
 
+# --------------
+# V_rad
+# --------------
+t_grid = np.linspace(np.max(t_rv), np.min(t_rv), 1000)
+fit_rv = model_vrad(result.params, t_grid)
+new_phase = in_phase(t_grid)[0]
 
-#--------------
-#V_rad
-#--------------
-t=np.linspace(T0-0.025,T0+0.025,1000)
-vel=np.linspace(np.min(vrad),np.max(vrad),1000)
-fit_rv=model_vrad(result.params, vel)
+ress_rv = vrad - model_vrad(result.params, t_rv)
 
-ress_rv=vrad-model_vrad(result.params,vrad)
-new_phase=in_phase(t)[0]
+idx_rv = np.argsort(rv_phase)
+idx_grid = np.argsort(new_phase)
 
-idx_rv=np.argsort(rv_phase)
-fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 7), sharex=True,
-                               gridspec_kw={'height_ratios': [3, 1]})
+fig, (ax1, ax2) = plt.subplots(
+    2, 1, figsize=(8, 7), sharex=True, gridspec_kw={"height_ratios": [3, 1]}
+)
 
-ax1.plot(rv_phase[idx_rv], vrad[idx_rv], '.', color='silver', ms=3, label='Dados')
-ax1.plot(new_phase, fit_rv, 'r-', label='Modelo ajustado')
-ax1.set_ylabel('Velocidade radiaç')
+ax1.plot(rv_phase[idx_rv], vrad[idx_rv], ".", color="black", ms=3, label="Dados")
+ax1.plot(new_phase[idx_grid], fit_rv[idx_grid], "r-", label="Modelo ajustado")
+ax1.set_ylabel("Velocidade radial")
 ax1.legend()
 
-ax2.plot(rv_phase, ress_rv, '.', color='k', ms=2)
-ax2.axhline(0, color='r')
-ax2.set_xlabel('Fase orbital')
-ax2.set_ylabel('Resíduos')
-plt.xlim(-0.050,0.050)
-ax2.set_xlim(-0.1, 0.1)
+ax2.plot(rv_phase[idx_rv], ress_rv[idx_rv], ".", color="k", ms=2)
+ax2.axhline(0, color="r")
+ax2.set_xlabel("Fase orbital")
+ax2.set_ylabel("Resíduos")
+
 
 plt.tight_layout()
 plt.show()
-
-
-'''
-#------Transito-----------
-idx = np.argsort(ph)
-trans_fit=result.params[]
-fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 7), sharex=True,
-                               gridspec_kw={'height_ratios': [3, 1]})
-
-ax1.plot(ph, flux, '.', color='lightgray', ms=2, label='Dados')
-ax1.plot(ph[idx], modelo_fit[idx], 'r-', label='Modelo ajustado')
-ax1.set_ylabel('Fluxo normalizado')
-ax1.legend()
-
-ax2.plot(ph, res, '.', color='k', ms=2)
-ax2.axhline(0, color='r')
-ax2.set_xlabel('Fase orbital')
-ax2.set_ylabel('Resíduos')
-ax2.set_xlim(-0.1, 0.1)
-
-plt.tight_layout()
-plt.show()
-'''
