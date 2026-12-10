@@ -14,7 +14,7 @@ df_params = pd.read_csv("rv_fit_params.csv")
 t_rv = df_rv["rjd"].values     
 rv = df_rv["vrad"].values
 err_rv = df_rv["svrad"].values 
-phase=df_rv["RV_PH"] 
+phase = df_rv["RV_PH"].to_numpy()
 
 gamma = df_params["gamma"].values[0]
 K = df_params["K"].values[0]
@@ -22,23 +22,22 @@ T0 = df_params["T0"].values[0]
 P = df_params["P"].values[0]
 
 def log_likelihood(theta, t, rv, err_rv):
-    gamma, K, T0, P = theta
+    gamma, K = theta
     model = gamma - K * np.sin(2 * np.pi * (t - T0) / P)
     sigma2 = err_rv**2 
     return -0.5 * np.sum((rv - model)**2 / sigma2 + np.log(2 * np.pi * sigma2))
 
 nll = lambda *args: -log_likelihood(*args)
 
-initial = np.array([gamma, K, T0, P]) + np.array([0.1, 0.1, 1e-3, 1e-4]) * np.random.randn(4)
+initial = np.array([gamma, K])
 
 soln = minimize(nll, initial, args=(t_rv, rv, err_rv), method="Nelder-Mead")
-gamma_ml, K_ml, T0_ml, P_ml = soln.x
-
+gamma_ml, K_ml = soln.x
+print("Sucesso:", soln.success)
 print("Maximum likelihood estimates:")
 print(f"gamma = {gamma_ml:.3f}")
 print(f"K     = {K_ml:.3f}")
-print(f"T0    = {T0_ml:.5f}")
-print(f"P     = {P_ml:.5f}")
+
 
 
 idx_sort = np.argsort(phase)
@@ -53,9 +52,10 @@ plt.xlabel("Fase Orbital")
 plt.ylabel("Velocidade Radial (vrad)")
 plt.show()
 
+#T0 e P fixos
 def log_prior(theta):
-    gamma, K, T0, P = theta
-    if -3600 < gamma < -3590 and 540.448 < K < 560.448 and 55520.86153 < T0 < 55532.86153 and 0.80043 < P < 0.85343:
+    gamma, K = theta
+    if -4100 < gamma < -3000 and 0 < K < 1500:
         return 0.0
     return -np.inf
 
@@ -69,8 +69,8 @@ def log_probability(theta, t, rv, err_rv):
 
 nwalkers = 32
 ndim = len(soln.x)
-noise_scale = np.array([1e-3, 1e-3, 1e-5, 1e-6])
-pos = soln.x + noise_scale * np.random.randn(nwalkers, ndim)
+noise_scale = np.array([0.5, 0.65])
+pos = np.array([gamma_ml, K_ml]) + noise_scale * np.random.randn(nwalkers, ndim)
 
 sampler = emcee.EnsembleSampler(
     nwalkers, ndim, log_probability, args=(t_rv, rv, err_rv)
@@ -78,7 +78,8 @@ sampler = emcee.EnsembleSampler(
 sampler.run_mcmc(pos, 5000, progress=True);
 
 
-fig, axes = plt.subplots(3, figsize=(10, 7), sharex=True)
+fig, axes = plt.subplots(ndim, figsize=(10, 7), sharex=True)
+labels = ["gamma", "K"]
 samples = sampler.get_chain()
 labels = ["gamma", "K", "T0"]
 for i in range(ndim):
@@ -90,22 +91,17 @@ for i in range(ndim):
 
 axes[-1].set_xlabel("step number");
 
-flat_samples = sampler.get_chain(discard=100, thin=15, flat=True)
+tau = sampler.get_autocorr_time(tol=0)
+print("tau:", tau, "| aceitação:", sampler.acceptance_fraction.mean())
+burn = int(3 * tau.max())
+flat_samples = sampler.get_chain(discard=burn, thin=max(1, int(tau.max() / 2)), flat=True)
 print(flat_samples.shape)
 
 
 fig = corner.corner(
-    flat_samples, labels=labels, truths=[gamma,K,T0,P]
+    flat_samples, labels=labels, truths=[gamma,K]
 );
 
-# inds = np.random.randint(len(flat_samples), size=100)
-
-# for ind in inds:
-#     sample = flat_samples[ind]
-#     plt.plot(x0, np.dot(np.vander(x0, 2), sample[:2]), "C1", alpha=0.1)
-# plt.errorbar(x, y, yerr=yerr, fmt=".k", capsize=0)
-# plt.plot(x0, m_true * x0 + b_true, "k", label="truth")
-# plt.legend(fontsize=14)
-# plt.xlim(0, 10)
-# plt.xlabel("x")
-# plt.ylabel("y");
+q = np.percentile(flat_samples, [16, 50, 84], axis=0)
+for name, (lo, med, hi) in zip(labels, q.T):
+    print(f"{name} = {med:.2f} +{hi-med:.2f} -{med-lo:.2f}")
