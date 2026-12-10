@@ -10,6 +10,9 @@ import numpy as np
 from lmfit_to_batman import lmfit_to_batman
 import batman
 from vrad_model import in_phase
+from uncertainties import ufloat, umath
+from astropy.constants import G, M_sun, M_jup
+from astropy import units as u
 
 
 # Valores do artigo (Tabela 2) - Valores Iniciais
@@ -69,8 +72,8 @@ def ress_comb(params,t_trans, flux, err_flux,t_rv, vrad, err_vrad ):
 
 params_conj = lmfit.Parameters()
 # Parâmetros partilhados (trânsito + RV)
-params_conj.add("t0", value=T0, min=T0 - 0.025, max=T0 + 0.025)
-params_conj.add("per", value=P, vary=False)
+params_conj.add("t0", value=T0, min=T0 - 0.025, max=T0 + 0.025) #Partilhado
+params_conj.add("per", value=P, vary=False) #Partilhado
 params_conj.add("ecc", value=0.0, vary=False)
 params_conj.add("w", value=90.0, vary=False)
 
@@ -103,24 +106,6 @@ ress_trans=flux-fit_trans
 
 idx=np.argsort(ph)
 
-
-#Resíduos
-#plt.scatter(ph[idx], ress_trans[idx],color="black")
-#plt.title("Gráfico de Resíduos Transitos")
-#plt.xlabel("Fase")
-#plt.ylabel("Resíduos")
-#plt.show()
-
-##Curva de luz
-#plt.scatter(ph[idx],flux[idx],color="silver", label="Dados")
-#plt.plot(ph[idx],fit_trans[idx], color="red", label="Ajuste")
-#plt.title("Curva de Luz")
-#plt.xlabel("t (s)")
-#plt.ylabel("Fluxo")
-#plt.legend()
-#plt.show()
-
-
 fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 7), sharex=True,
                                gridspec_kw={'height_ratios': [3, 1]})
 
@@ -134,8 +119,9 @@ ax2.axhline(0, color='r')
 ax2.set_xlabel('Fase orbital')
 ax2.set_ylabel('Resíduos')
 ax2.set_xlim(-0.1, 0.1)
-plt.title("Ajuste Conjunto")
+plt.title("Ajuste Conjunto Transito")
 plt.tight_layout()
+plt.savefig("Ajuste_Conjuto_Transit.png", dpi=200,bbox_inches="tight")
 plt.show()
 
 # --------------
@@ -166,14 +152,53 @@ ax2.set_ylabel("Resíduos")
 
 
 plt.tight_layout()
+plt.savefig("Ajuste_Conjuto_VRAD.png", dpi=200,bbox_inches="tight")
 plt.show()
 
 
+#---------------
+# Massa planeta , Raio e Densidade
+#--------------
+rp_fit  = ufloat(result.params['rp'].value,  result.params['rp'].stderr)
+inc_fit = ufloat(result.params['inc'].value, result.params['inc'].stderr)
+
+# R* externo (paper): +0.034/-0.042 simetrizado
+Rs = ufloat(Rs_Rsun, (0.034 + 0.042) / 2)                 # R_sol
+
+Rsun_em_RJ = (1 * u.R_sun).to(u.R_jup).value
+Rp = rp_fit * Rs * Rsun_em_RJ                             # R_jup
+
+K  = ufloat(result.params["K"].value, result.params["K"].stderr)             # em m/s
+Ms = ufloat(0.58, 0.05) * M_sun.value # kg M_estrela do paper)
+Ps = P * 86400 # em s
+
+Mp_sini = K * (Ps/(2*np.pi*G.value))**(1/3) * Ms**(2/3) / M_jup.value   # M_J
+Mp = Mp_sini / umath.sin(umath.radians(inc_fit))
+
+
+rho_RJ  = Mp / Rp**3                                      # em rho_Jup (como no paper)
+rho_cgs = rho_RJ * (1*u.M_jup / (4/3*np.pi*(1*u.R_jup)**3)).to(u.g/u.cm**3).value
+
+print("rp (Rp/R*) =", rp_fit)
+print("Rp  [R_J]  =", Rp)
+print("rho [rho_J]=", rho_RJ, "| rho [g/cm3] =", rho_cgs)
+print("Mp", Mp)
 
 
 rows = [
-    {"parametro": name, "valor": p.value, "erro": p.stderr}
+    {"param": name, "valor": p.value, "erro": p.stderr}
     for name, p in result.params.items()
 ]
-df_comb = pd.DataFrame(rows)
+derivados = [
+    {"param": "Mp", "valor": Mp.n, "erro": Mp.s},
+    {"param": "Rp", "valor": Rp.n, "erro": Rp.s},
+    {"param": "rho_p", "valor": rho_RJ.n, "erro": rho_RJ.s},
+]
+
+df_comb = pd.concat([pd.DataFrame(rows), pd.DataFrame(derivados)], ignore_index=True)
 df_comb.to_csv("Parametros_ajuste-Combinado.csv", index=False)
+
+#%%
+
+
+
