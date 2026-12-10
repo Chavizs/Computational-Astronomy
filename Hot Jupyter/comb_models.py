@@ -167,3 +167,5 @@ ax2.set_ylabel("Resíduos")
 
 plt.tight_layout()
 plt.show()
+
+print({f"{x}":result.params[f"{x}"].value for x in result.params})
