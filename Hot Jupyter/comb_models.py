@@ -168,4 +168,12 @@ ax2.set_ylabel("Resíduos")
 plt.tight_layout()
 plt.show()
 
-print({f"{x}":result.params[f"{x}"].value for x in result.params})
+
+
+
+rows = [
+    {"parametro": name, "valor": p.value, "erro": p.stderr}
+    for name, p in result.params.items()
+]
+df_comb = pd.DataFrame(rows)
+df_comb.to_csv("Parametros_ajuste-Combinado.csv", index=False)
