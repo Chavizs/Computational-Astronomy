@@ -81,7 +81,7 @@ sampler.run_mcmc(pos, 5000, progress=True);
 fig, axes = plt.subplots(ndim, figsize=(10, 7), sharex=True)
 labels = ["gamma", "K"]
 samples = sampler.get_chain()
-labels = ["gamma", "K", "T0"]
+labels = ["gamma", "K"]
 for i in range(ndim):
     ax = axes[i]
     ax.plot(samples[:, :, i], "k", alpha=0.3)
