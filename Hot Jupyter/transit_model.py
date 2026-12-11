@@ -190,6 +190,7 @@ ax2.set_ylabel('Resíduos')
 ax2.set_xlim(-0.1, 0.1)
 
 plt.tight_layout()
+plt.savefig("Isolado-model_transit.png", dpi=200,bbox_inches="tight")
 plt.show()
 
 print("N trânsitos usados:", lc["EPOCH"].nunique(), "| N pontos:", len(lc))
@@ -232,8 +233,8 @@ print("rho [rho_J]=", rho_RJ, "| rho [g/cm3] =", rho_cgs)
 print("Mp", Mp)
 
 pd.DataFrame({
-    "param": ["rp", "inc", "Rp", "rho_p"],
-    "valor": [rp_fit.n, inc_fit.n, Rp.n, rho_RJ.n],
-    "erro":  [rp_fit.s, inc_fit.s, Rp.s, rho_RJ.s],
+    "param": ["rp", "inc", "Rp", "rho_p","Mp"],
+    "valor": [rp_fit.n, inc_fit.n, Rp.n, rho_RJ.n, Mp.n],
+    "erro":  [rp_fit.s, inc_fit.s, Rp.s, rho_RJ.s, Mp.s],
 }).to_csv("resultados_transito.csv", index=False)
 # %%
