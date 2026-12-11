@@ -105,4 +105,7 @@ fig = corner.corner(
 q = np.percentile(flat_samples, [16, 50, 84], axis=0)
 for name, (lo, med, hi) in zip(labels, q.T):
     print(f"{name} = {med:.2f} +{hi-med:.2f} -{med-lo:.2f}")
-    
+
+#Correlação
+print("corr(gamma, K) =", np.corrcoef(flat_samples.T)[0, 1])
+pd.DataFrame({"param": labels, "med": q[1], "err_up": q[2]-q[1], "err_dn": q[1]-q[0]}).to_csv("mcmc_rv_results.csv", index=False)
