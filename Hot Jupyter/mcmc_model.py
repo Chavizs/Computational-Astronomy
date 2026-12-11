@@ -105,3 +105,4 @@ fig = corner.corner(
 q = np.percentile(flat_samples, [16, 50, 84], axis=0)
 for name, (lo, med, hi) in zip(labels, q.T):
     print(f"{name} = {med:.2f} +{hi-med:.2f} -{med-lo:.2f}")
+    
