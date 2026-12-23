@@ -39,8 +39,12 @@ vrad=df_vrad["vrad"].to_numpy(float)
 err_vrad= df_vrad["svrad"].to_numpy(float)
 rv_phase=df_vrad["RV_PH"].to_numpy(float)
 
+# RV em (BJD_UTC) -> BJD_TDB, como o TESS (66.18 s em 2010)
+t_rv = t_rv + 66.184/86400
 
-
+# Epoca de referencia a meio do setor do TESS (reduz a correlacao T0-P)
+E_ref = int(np.round((np.median(t_trans) - T0) / P))
+T0_ref = T0 + E_ref*P
 
 
 def model_transit(params, t, prefix=""):
@@ -72,8 +76,8 @@ def ress_comb(params,t_trans, flux, err_flux,t_rv, vrad, err_vrad ):
 
 params_conj = lmfit.Parameters()
 # Parâmetros partilhados (trânsito + RV)
-params_conj.add("t0", value=T0, min=T0 - 0.025, max=T0 + 0.025) #Partilhado
-params_conj.add("per", value=P, vary=False) #Partilhado
+params_conj.add("t0", value=T0_ref, min=T0_ref - 0.025, max=T0_ref + 0.025) #Partilhado
+params_conj.add("per", value=P, min=P - 2e-5, max=P + 2e-5) #Partilhado, agora livre
 params_conj.add("ecc", value=0.0, vary=False)
 params_conj.add("w", value=90.0, vary=False)
 
@@ -96,6 +100,18 @@ result = lmfit.minimize(
     args=(t_trans, flux, err_flux, t_rv, vrad, err_vrad),
 )
 print(lmfit.fit_report(result))
+
+# A partir daqui usa-se a efemeride ajustada
+t0_fit, P_fit = result.params["t0"].value, result.params["per"].value
+ph = ((t_trans - t0_fit)/P_fit + 0.5) % 1 - 0.5
+rv_phase = ((t_rv - t0_fit)/P_fit + 0.5) % 1 - 0.5
+r_rv = vrad - model_vrad(result.params, t_rv)
+r_tr = flux - model_transit(result.params, t_trans)
+print("E_ref =", E_ref)
+print("chi2 RV =", np.sum((r_rv/err_vrad)**2), "| chi2 transito =", np.sum((r_tr/err_flux)**2))
+print("RMS RV =", np.sqrt(np.mean(r_rv**2)), "| RMS transito =", r_tr.std())
+dP = result.params["per"].stderr
+print("n_sigma P vs paper =", abs(P_fit - P)/np.hypot(dP, 1e-6))
 
 #---------------
 #Transitos
@@ -121,7 +137,7 @@ ax2.set_ylabel('Resíduos')
 ax2.set_xlim(-0.1, 0.1)
 plt.title("Ajuste Conjunto Transito")
 plt.tight_layout()
-plt.savefig("Ajuste_Conjuto_Transit.png", dpi=200,bbox_inches="tight")
+plt.savefig("Ajuste_Conjunto_P_livre_Transit.png", dpi=200,bbox_inches="tight")
 plt.show()
 
 # --------------
@@ -129,7 +145,7 @@ plt.show()
 # --------------
 t_grid = np.linspace(np.max(t_rv), np.min(t_rv), 1000)
 fit_rv = model_vrad(result.params, t_grid)
-new_phase = in_phase(t_grid)[0]
+new_phase = ((t_grid - t0_fit)/P_fit + 0.5) % 1 - 0.5
 
 ress_rv = vrad - model_vrad(result.params, t_rv)
 
@@ -152,7 +168,7 @@ ax2.set_ylabel("Resíduos")
 
 
 plt.tight_layout()
-plt.savefig("Ajuste_Conjuto_VRAD.png", dpi=200,bbox_inches="tight")
+plt.savefig("Ajuste_Conjunto_P_livre_VRAD.png", dpi=200,bbox_inches="tight")
 plt.show()
 
 
@@ -170,7 +186,7 @@ Rp = rp_fit * Rs * Rsun_em_RJ                             # R_jup
 
 K  = ufloat(result.params["K"].value, result.params["K"].stderr)             # em m/s
 Ms = ufloat(0.58, 0.05) * M_sun.value # kg M_estrela do paper)
-Ps = P * 86400 # em s
+Ps = result.params["per"].value * 86400 # em s
 
 Mp_sini = K * (Ps/(2*np.pi*G.value))**(1/3) * Ms**(2/3) / M_jup.value   # M_J
 Mp = Mp_sini / umath.sin(umath.radians(inc_fit))
@@ -196,9 +212,6 @@ derivados = [
 ]
 
 df_comb = pd.concat([pd.DataFrame(rows), pd.DataFrame(derivados)], ignore_index=True)
-df_comb.to_csv("Parametros_ajuste-Combinado.csv", index=False)
+df_comb.to_csv("Parametros_ajuste-Combinado_P_livre.csv", index=False)
 
 #%%
-
-
-
