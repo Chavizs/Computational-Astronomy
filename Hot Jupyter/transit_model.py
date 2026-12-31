@@ -166,7 +166,7 @@ params_lm.add('u1',  value=0.5593, vary=False)
 params_lm.add('u2',  value=0.0908, vary=False)
 params_lm.add('f0',  value=1.0, min=0.9, max=1.01)   # teste de consistência da normalização
 
-result = lmfit.minimize(residuos, params_lm, args=(t_obs, flux, err))
+result = lmfit.minimize(residuos, params_lm, args=(t_obs, flux, err), scale_covar=False)
 print(lmfit.fit_report(result))
 
 parbat_fit = lmfit_to_batman(result.params)
@@ -205,6 +205,8 @@ print("rms resíduos:", np.std(res), "| mediana erro:", np.median(err))
 assert result.params['rp'].stderr is not None, "lmfit não calculou stderr (parâmetro nos limites?)"
 rp_fit  = ufloat(result.params['rp'].value,  result.params['rp'].stderr)
 inc_fit = ufloat(result.params['inc'].value, result.params['inc'].stderr)
+T0_ajuste= ufloat(result.params["t0"].value, result.params["t0"].stderr)
+print("T0_ajuste:",T0_ajuste)
 
 # R* externo (paper): +0.034/-0.042 simetrizado
 Rs = ufloat(Rs_Rsun, (0.034 + 0.042) / 2)                 # R_sol
