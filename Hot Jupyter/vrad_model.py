@@ -46,7 +46,13 @@ params = model.make_params(gamma=gamma0, K=K0, T0=T0, P=P)
 params["T0"].vary = False
 params["P"].vary = False
 
-result = model.fit(rv, params, t=t_rv, weights=1/err_rv)
+'''
+! Do FEEDBACK: por default do LMFit, o scale_covar=True  ==> LMFit reescala as incertezas 
+scale_covar=False: as incertezas dos parâmetros não são reescaladas por sqrt(chi2_red). 
+'''
+result = model.fit(rv, params, t=t_rv, weights=1/err_rv, scale_covar=False) 
+
+
 print(result.fit_report())
 #Parameters obtained and their respective error associated
 gamma, err_gamma =result.params["gamma"].value, result.params["gamma"].stderr #em m/s
@@ -67,60 +73,48 @@ Mp= k*np.pow(m_star,2/3) * np.pow( p*24*3600/ (2*np.pi*G_univ), 1/3 )/np.sin(i)#
 Mp=(Mp/1.89813e27).value 
 print(Mp)
 
-
-
 #-----------
-#Plotting
-#----------
-t=np.linspace(np.min(t_rv),np.max(t_rv), 1000) #new test t_rv
-rv_fit=model_rv(t,gamma,K,T0,P) #Calculated radial velocities
+# Plotting (RV em fase + resíduos, no estilo da figura do trânsito)
+#-----------
+phase_rv, _ = in_phase(t_rv, T0, P)
 
+# Modelo numa grelha de fase regular
+phase_grid = np.linspace(-0.5, 0.5, 1000)
+rv_model = model_rv(T0 + phase_grid*P, gamma, K, T0, P) - gamma
 
-# In time domain
-# plt.plot(t,rv_fit,ls="--")
-# plt.scatter(t_rv,rv,color="orange")
-# plt.show()
+# Resíduos (m/s)
+ress = rv - model_rv(t_rv, gamma, K, T0, P)
 
-#In phase domain
-new_phase=in_phase(t)[0]
-idx = np.argsort(new_phase) #Sorts the phase for plotting
+fig, (ax1, ax2) = plt.subplots(
+    2, 1, figsize=(8, 7.4), sharex=True,
+    gridspec_kw={"height_ratios": [3, 1], "hspace": 0.05}
+)
 
-#To Plot with the y axis starting in 0 do: -gamma to the rv's
-plt.plot(new_phase[idx],rv_fit[idx]-gamma,label="Fit",color="blue") #Fit curve
-plt.errorbar(phase,rv-gamma,err_rv,color="orange",label="Data",fmt="o") #Data points
-plt.title("Radial Velocity Curve")
-plt.xlabel("Phase")
-plt.ylabel("Radial Velocity [m/s]")
-plt.legend()
-plt.savefig(f"Model_RV.png", dpi=200, bbox_inches="tight")
+ax1.errorbar(phase_rv, rv - gamma, err_rv, fmt="o", ms=4,
+             color="k", ecolor="gray", capsize=2, label="Dados (CORALIE)")
+ax1.plot(phase_grid, rv_model, color="red", label="Modelo ajustado")
+ax1.set_ylabel("Velocidade radial [m/s]")
+ax1.legend(loc="lower left")
 
-plt.show()
+ax2.errorbar(phase_rv, ress, err_rv, fmt="o", ms=3,
+             color="k", ecolor="gray", capsize=2)
+ax2.axhline(0, color="red")
+ax2.set_xlabel("Fase orbital")
+ax2.set_ylabel("Resíduos [m/s]")
+ax2.set_xlim(-0.5, 0.5)
 
-#Residues
-
-ress=rv-model_rv(t_rv, gamma,K,T0,P)
-std=np.std(ress)
-
-plt.scatter(phase,ress,color="orange")
-#plt.ylim(np.min(rv)-gamma,np.max(rv)-gamma)
-plt.ylim(-100,100)
-# plt.axhline(std,color="red",ls="--")
-# plt.axhline(-std,color="red",ls="--")
-plt.title("Resíduos do ajuste da velocidade radial")
-plt.xlabel("Phase")
-plt.ylabel("Resíduos da velocidade radial [m/s]")
-plt.legend()
-plt.savefig(f"ress_rv.png", dpi=200, bbox_inches="tight")
-
+plt.savefig("Model_RV.png", dpi=200, bbox_inches="tight")
 plt.show()
 
 
-data_fit=pd.DataFrame({"chi2":chi2, "red_chi2":red_chi2 , "gamma": gamma, "err_gamma":err_gamma, "K": K, "err_K":err_K, "T0": T0, "P": P , "Mp/Mj":Mp},index=[0])
+m = Mp.item() if hasattr(Mp, "item") else Mp
+
+data_fit = pd.DataFrame({
+    "chi2": chi2, "red_chi2": red_chi2,
+    "gamma": gamma, "err_gamma": err_gamma,
+    "K": K, "err_K": err_K,
+    "T0": T0, "P": P,
+    "Mp/Mj": m.nominal_value, "err_Mp/Mj": m.std_dev,
+}, index=[0])
 data_fit.to_csv("rv_fit_params.csv", index=False)
-
-
-
-
-
 #%%
-
