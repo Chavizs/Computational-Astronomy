@@ -12,17 +12,17 @@ Apenas os ficheiros do TESS (tess...) e do WASP é que não podem ser gerados pe
 
 Os ficheiros principais desenvolvidos são:
 
-data_visualization.py : Aula 1 -  Dá o phase fold e os ficheiros com os transitos e velocidades radiais => lc_clean; rv_Clean dados filtrados
+- data_visualization.py : Aula 1 -  Dá o phase fold e os ficheiros com os transitos e velocidades radiais => lc_clean; rv_Clean dados filtrados
 
-vrad_model.py : Dá o modelo e gráficos para a velocidade radial => rv_fit_params [ Parametros de ajuste das vel. radial ]
+- vrad_model.py : Dá o modelo e gráficos para a velocidade radial => rv_fit_params [ Parametros de ajuste das vel. radial ]
 
-transit_models : gera o resultado_transitos.csv => valores de ajuste do transito ; Gráfico do ajuste
+- transit_models : gera o resultado_transitos.csv => valores de ajuste do transito ; Gráfico do ajuste
 
-comb_model.py: Ajustes combinados dos dois modelos combinados (Aula 5) [Valores e Gráficos ]
+- comb_model.py: Ajustes combinados dos dois modelos combinados (Aula 5) [Valores e Gráficos ]
 
-mcmc_model.py : MCMC das velocidades radias
+- mcmc_model.py : MCMC das velocidades radias
 
-sigmas.py : Algoritmo para calcular automaticamente as diferenças relativas, segundo a formula vista na teorica
+- sigmas.py : Algoritmo para calcular automaticamente as diferenças relativas, segundo a formula vista na teorica
 
 (..)
 
